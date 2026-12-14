@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wortschatz – German Vocabulary Trainer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#2f5bd3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wortschatz">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #fff; --ink: #1f2328; --muted: #6b7078; --line: #e3e1da;
+    --accent: #2f5bd3; --good: #1f8a4c; --bad: #c43d3d; --warn: #b7791f;
+    --der: #2f5bd3; --die: #c43d3d; --das: #1f8a4c;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17181b; --panel: #212328; --ink: #e8e8ea; --muted: #9a9ea6; --line: #33363d;
+      --accent: #6d8fff; --good: #3fbf74; --bad: #ef6a6a; --warn: #e0a84a;
+      --der: #6d8fff; --die: #ef6a6a; --das: #3fbf74; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .bar { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { background: none; border: 0; padding: 6px 12px; border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
+  nav button.active { background: var(--bg); color: var(--ink); font-weight: 600; }
+  .filters { max-width: 960px; margin: 0 auto; padding: 0 16px 10px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .filters label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  button.btn, .btn { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary kbd, .btn.primary small { color: #fff !important; border-color: rgba(255,255,255,.6); }
+  .btn.good { border-color: var(--good); color: var(--good); }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.warn { border-color: var(--warn); color: var(--warn); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .spacer { flex: 1; }
+  input[type=text], input[type=number], select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+  textarea { width: 100%; min-height: 120px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  kbd { font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+  .card { text-align: center; padding: 40px 20px; min-height: 260px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .card .prompt { font-size: 34px; font-weight: 600; }
+  .card .sub { color: var(--muted); }
+  .card .answer { font-size: 22px; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .art-der { color: var(--der); } .art-die { color: var(--die); } .art-das { color: var(--das); }
+  .grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .grades .btn { display: flex; flex-direction: column; align-items: center; }
+  .grades .btn small { color: var(--muted); font-size: 12px; }
+  .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .progress div { height: 100%; background: var(--accent); transition: width .2s; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .options .btn { padding: 14px; text-align: left; }
+  .options .btn.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--panel)); }
+  .options .btn.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); }
+  .feedback { margin-top: 12px; min-height: 24px; font-weight: 500; }
+  .feedback.ok { color: var(--good); } .feedback.no { color: var(--bad); } .feedback.meh { color: var(--warn); }
+  .typebox { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+  .typebox input { width: 340px; max-width: 100%; font-size: 18px; }
+  .umlauts { display: flex; gap: 4px; justify-content: center; margin-top: 8px; }
+  .umlauts button { min-width: 36px; padding: 4px 8px; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .modes button { text-align: left; padding: 14px; }
+  .modes button b { display: block; margin-bottom: 2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--bg); border-radius: 8px; padding: 12px; }
+  .stat b { font-size: 26px; display: block; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .hidden { display: none !important; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 600px) { .options { grid-template-columns: 1fr; } .grades { grid-template-columns: repeat(2, 1fr); } .card .prompt { font-size: 26px; } }
+
+  /* Phone layout: tabs in a bottom bar, compact header, room for notches */
+  body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  header { padding-top: env(safe-area-inset-top); }
+  @media (pointer: coarse) { .keys-hint, .btn kbd { display: none; } }
+  @media (max-width: 600px) {
+    header { position: static; }
+    .bar { padding: 8px 12px 6px; }
+    h1 { font-size: 17px; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+      background: var(--panel); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+    nav button { padding: 10px 2px; min-height: 48px; font-size: 13px; border-radius: 8px; }
+    nav .wide { display: none; }
+    nav button.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+    .filters { padding: 0 12px 8px; gap: 8px 12px; }
+    main { padding: 12px 10px calc(90px + env(safe-area-inset-bottom)); }
+    .panel { padding: 14px; margin-bottom: 12px; }
+    .card { padding: 28px 14px; min-height: 240px; }
+    .btn, button.btn { min-height: 44px; }
+    .grades .btn { min-height: 56px; }
+    input[type=text], input[type=number], select, textarea { font-size: 16px; }
+    .typebox { flex-wrap: wrap; }
+    .typebox input { width: 100%; }
+    .umlauts button { min-width: 44px; min-height: 44px; }
+    .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+    table { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Wortschatz <span>· German vocab</span></h1>
+    <nav id="nav">
+      <button data-view="study" class="active">Study</button>
+      <button data-view="quiz">Quiz</button>
+      <button data-view="words">Words</button>
+      <button data-view="add">Add<span class="wide"> / Import</span></button>
+      <button data-view="stats">Progress</button>
+    </nav>
+  </div>
+  <div class="filters" id="filters">
+    <span>Levels:</span>
+    <span id="levelBoxes"></span>
+    <label>Topic: <select id="topicFilter"></select></label>
+    <span id="poolInfo"></span>
+  </div>
+</header>
+
+<main>
+  <!-- STUDY -->
+  <section id="view-study">
+    <div class="panel row small">
+      <label class="muted">Level:
+        <select id="studyLevel"></select>
+      </label>
+      <span id="studyInfo" class="muted"></span>
+      <span class="spacer"></span>
+      <label class="muted">Show first:
+        <select id="studyDir"><option value="de">German</option><option value="en">English</option></select>
+      </label>
+      <label class="muted">New/day: <input type="number" id="newPerDay" min="0" max="200" style="width:70px"></label>
+    </div>
+    <div class="progress"><div id="studyBar" style="width:0"></div></div>
+    <div class="panel card" id="studyCard"></div>
+    <p class="muted small keys-hint">Keys: <kbd>Space</kbd> show answer · <kbd>1</kbd> Again <kbd>2</kbd> Hard <kbd>3</kbd> Good <kbd>4</kbd> Easy · <kbd>S</kbd> speak. Spaced repetition (SM-2): cards you know come back later, cards you miss come back soon.</p>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="view-quiz" class="hidden">
+    <div id="quizSetup" class="panel">
+      <h3 style="margin-top:0">Choose a quiz</h3>
+      <div class="modes">
+        <button class="btn" data-mode="de-en"><b>German → English</b><span class="muted small">Multiple choice</span></button>
+        <button class="btn" data-mode="en-de"><b>English → German</b><span class="muted small">Multiple choice</span></button>
+        <button class="btn" data-mode="type"><b>Type the German</b><span class="muted small">With der/die/das for nouns</span></button>
+        <button class="btn" data-mode="article"><b>der, die or das?</b><span class="muted small">Article drill (nouns)</span></button>
+        <button class="btn" data-mode="plural"><b>Plural forms</b><span class="muted small">Type the plural</span></button>
+        <button class="btn" data-mode="mistakes"><b>My mistakes</b><span class="muted small">Typing, words you got wrong</span></button>
+      </div>
+      <p class="row small muted" style="margin-top:14px">Questions: <select id="quizLen"><option>10</option><option selected>20</option><option>40</option></select>
+      <span>Uses the level/topic filter above.</span></p>
+    </div>
+    <div id="quizRun" class="hidden">
+      <div class="row small muted" style="margin-bottom:8px"><span id="quizTitle"></span><span class="spacer"></span><span id="quizScore"></span><button class="btn" id="quizQuit">End quiz</button></div>
+      <div class="progress"><div id="quizBar" style="width:0"></div></div>
+      <div class="panel card" id="quizCard"></div>
+    </div>
+    <div id="quizDone" class="panel hidden"></div>
+  </section>
+
+  <!-- WORDS -->
+  <section id="view-words" class="hidden">
+    <div class="panel">
+      <div class="row" style="margin-bottom:12px">
+        <input type="text" id="search" placeholder="Search German or English…" style="flex:1;min-width:200px">
+        <label class="small muted"><input type="checkbox" id="onlyCustom"> only my words</label>
+      </div>
+      <div id="wordTable"></div>
+    </div>
+  </section>
+
+  <!-- ADD / IMPORT -->
+  <section id="view-add" class="hidden">
+    <div class="panel">
+      <h3 style="margin-top:0" id="addTitle">Add a word</h3>
+      <form id="addForm">
+        <div class="form-grid">
+          <label>German* <input type="text" name="de" required placeholder="Bewerbung"></label>
+          <label>English* <input type="text" name="en" required placeholder="application"></label>
+          <label>Article <select name="art"><option value="">— (not a noun)</option><option>der</option><option>die</option><option>das</option></select></label>
+          <label>Plural <input type="text" name="pl" placeholder="Bewerbungen  (- = none)"></label>
+          <label>Level <select name="level"><option>A1</option><option>A2</option><option selected>B1</option><option>B2</option></select></label>
+          <label>Topic <input type="text" name="topic" list="topicList" placeholder="My words"></label>
+        </div>
+        <datalist id="topicList"></datalist>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" type="submit" id="addSubmit">Add word</button>
+          <button class="btn hidden" type="button" id="addCancel">Cancel edit</button>
+          <span class="muted small">Tip: a noun's German word goes without article; pick the article separately.</span>
+        </div>
+      </form>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Import</h3>
+      <p class="muted small">CSV (comma, semicolon or tab separated) with a header row: <code>german,english,article,plural,level,topic</code> — only <code>german</code> and <code>english</code> are required. Or a JSON array of objects with the same keys. You can also write the article in front of the word ("die Bewerbung").</p>
+      <textarea id="importText" placeholder="german;english;article;plural;level;topic&#10;Gehaltsverhandlung;salary negotiation;die;Gehaltsverhandlungen;B2;Job Search"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" id="importBtn">Import text</button>
+        <label class="btn">Import file… <input type="file" id="importFile" accept=".csv,.tsv,.txt,.json" class="hidden"></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Export &amp; backup</h3>
+      <div class="row">
+        <button class="btn" id="expCustomCsv">My words (CSV)</button>
+        <button class="btn" id="expCustomJson">My words (JSON)</button>
+        <button class="btn" id="expAllCsv">All words (CSV)</button>
+        <button class="btn" id="expBackup">Full backup incl. progress (JSON)</button>
+        <label class="btn">Restore backup… <input type="file" id="restoreFile" accept=".json" class="hidden"></label>
+      </div>
+      <p class="muted small">Progress is saved in this browser (localStorage). Make a backup to move it to another browser, PC or phone (on a phone, the share sheet opens so you can save it to Files or Drive).</p>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="view-stats" class="hidden">
+    <div class="panel"><div class="stats" id="statsGrid"></div></div>
+    <div class="panel"><h3 style="margin-top:0">By level</h3><div id="levelTable"></div></div>
+    <div class="panel"><h3 style="margin-top:0">By topic</h3><div id="topicTable"></div></div>
+    <div class="panel row"><span class="muted small">Start over? This clears review progress (your own words stay).</span><span class="spacer"></span><button class="btn bad" id="resetProgress">Reset progress</button></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="words.js"></script>
+<script src="words-b1.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
